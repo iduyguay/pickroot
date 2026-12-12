@@ -6,7 +6,7 @@ PickRoute, depo görevlilerinin örnek siparişler için ürün toplama rotası 
 - [Teknik görev](#teknik-görev)
 - [SVG harita tasarımı](src/WarehouseMap.tsx)
 
-**Teknolojiler:** React, TypeScript, Vite, SVG, Firebase Authentication, Cloud Firestore ve Vitest. Arayüz, bu proje için tasarlandı.
+**Teknolojiler:** React, TypeScript, Vite, SVG, Firebase Authentication, Cloud Firestore ve Vitest. Arayüz, bu proje için tasarlandı. IBM Plex Sans ve IBM Plex Mono yerel olarak sunulur. Demo depoya ait [temsili görsel](public/warehouse-aisle.webp), sade bir yükleme kapısı, galvaniz raflar ve karton kutuların doğal ışıkta görünümü tarif edilerek ImageGen ile oluşturuldu.
 
 ## Demoyu dene
 

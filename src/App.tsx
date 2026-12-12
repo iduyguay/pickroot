@@ -305,8 +305,8 @@ export default function App() {
           <img
             src={`${import.meta.env.BASE_URL}pickroute.svg`}
             alt=""
-            width="30"
-            height="30"
+            width="32"
+            height="32"
           />
           <strong>PickRoute</strong>
         </a>
@@ -348,7 +348,6 @@ export default function App() {
             <div className="page-title" id="planner">
               <div>
                 <h1>Route planner</h1>
-                <p>Demo warehouse / Ground floor</p>
               </div>
               <button
                 className="button primary"
@@ -381,6 +380,18 @@ export default function App() {
                 onReset={() => setBlocked(new Set())}
               />
               <section className="panel order-panel" aria-labelledby="order-heading">
+                <div className="warehouse-location">
+                  <img
+                    src={`${import.meta.env.BASE_URL}warehouse-aisle.webp`}
+                    alt=""
+                    width="440"
+                    height="248"
+                  />
+                  <div>
+                    <strong>Demo warehouse</strong>
+                    <span>Ground floor</span>
+                  </div>
+                </div>
                 <div className="panel-head">
                   <h2 id="order-heading">Pick order</h2>
                   <span className="order-count">
@@ -406,6 +417,36 @@ export default function App() {
                     </select>
                     <ChevronDown size={16} />
                   </div>
+                  <div className="strategy">
+                    <h3>Route strategy</h3>
+                    <div
+                      className="strategy-options"
+                      aria-label="Route strategy"
+                      role="group"
+                    >
+                      {(Object.keys(strategies) as Strategy[]).map((key) => (
+                        <button
+                          key={key}
+                          aria-pressed={strategy === key}
+                          onClick={() => setStrategy(key)}
+                        >
+                          {strategies[key]}
+                          <strong>
+                            {(key === 'nearest' ? nearest : sequence)?.distance ?? '—'} m
+                          </strong>
+                        </button>
+                      ))}
+                    </div>
+                    {difference !== null && (
+                      <p className="route-comparison" aria-live="polite">
+                        {difference > 0
+                          ? `Nearest first saves ${difference} m on this order.`
+                          : difference < 0
+                            ? `Order sequence saves ${-difference} m on this order.`
+                            : 'Both strategies cover the same distance.'}
+                      </p>
+                    )}
+                  </div>
                   <ol
                     className="pick-list"
                     aria-label={route ? 'Picking sequence' : 'Order items'}
@@ -420,7 +461,7 @@ export default function App() {
                           <span className="stop-count">{index + 1}</span>
                           <span className="pick-name">
                             <strong>{products[shelfId]}</strong>
-                            <small>Shelf {shelfId}</small>
+                            <small>{shelfId}</small>
                           </span>
                           <span className="quantity" aria-label={`${quantity} units`}>
                             ×{quantity}
@@ -429,32 +470,6 @@ export default function App() {
                       </li>
                     ))}
                   </ol>
-                </div>
-                <div className="strategy">
-                  <h3>Route strategy</h3>
-                  <div className="strategy-options" aria-label="Route strategy" role="group">
-                    {(Object.keys(strategies) as Strategy[]).map((key) => (
-                      <button
-                        key={key}
-                        aria-pressed={strategy === key}
-                        onClick={() => setStrategy(key)}
-                      >
-                        {strategies[key]}
-                        <strong>
-                          {(key === 'nearest' ? nearest : sequence)?.distance ?? '—'} m
-                        </strong>
-                      </button>
-                    ))}
-                  </div>
-                  {difference !== null && (
-                    <p className="route-comparison" aria-live="polite">
-                      {difference > 0
-                        ? `Nearest first saves ${difference} m on this order.`
-                        : difference < 0
-                          ? `Order sequence saves ${-difference} m on this order.`
-                          : 'Both strategies cover the same distance.'}
-                    </p>
-                  )}
                 </div>
               </section>
             </div>

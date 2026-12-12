@@ -37,6 +37,14 @@ export function WarehouseMap({
       return `${x},${y}`;
     })
     .join(' ');
+  const segments =
+    route?.path.slice(1).map((to, index) => ({ from: route.path[index], to })) ?? [];
+  const directedSegments = new Map(
+    segments.map(({ from, to }) => [`${from}-${to}`, { from, to }]),
+  );
+  const arrows = [...directedSegments.values()].filter(
+    ({ from, to }) => !directedSegments.has(`${to}-${from}`),
+  );
   const visibleWidth = 612 / zoom;
   const visibleHeight = 440 / zoom;
   const focus = shelves.find((shelf) => shelf.id === selected);
@@ -82,9 +90,6 @@ export function WarehouseMap({
           aria-label="Interactive warehouse floor plan"
         >
           <defs>
-            <pattern id="map-grid" width="12" height="12" patternUnits="userSpaceOnUse">
-              <path d="M 12 0 H 0 V 12" fill="none" stroke="#cfddd5" strokeWidth=".65" />
-            </pattern>
             <pattern
               id="closure-stripes"
               width="7"
@@ -96,8 +101,9 @@ export function WarehouseMap({
               <rect width="2.6" height="7" fill="#955029" />
             </pattern>
           </defs>
-          <rect width="612" height="440" fill="url(#map-grid)" />
-          <rect x="40" y="25" width="532" height="386" fill="#f2f6ef" stroke="#849b8e" />
+          <rect x="40" y="25" width="532" height="386" fill="#fafaf8" />
+          <path d="M 55 411 H 40 V 25 H 572 V 411 H 90" fill="none" stroke="#a8a7a0" />
+          <path d="M 55 408 H 43 V 28 H 569 V 408 H 90" fill="none" stroke="#dfded7" />
           <g className="map-index" aria-hidden="true">
             {columns.slice(0, -1).map((x, index) => (
               <text key={x} x={x + 78} y="16" textAnchor="middle">
@@ -120,8 +126,8 @@ export function WarehouseMap({
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke="#e2e9df"
-                strokeWidth="12"
+                stroke="#efeee9"
+                strokeWidth="13"
                 strokeLinecap="round"
               />
             );
@@ -130,12 +136,33 @@ export function WarehouseMap({
             <polyline
               points={path}
               fill="none"
-              stroke="#146d51"
+              stroke="var(--map-route)"
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           )}
+          <g aria-hidden="true" pointerEvents="none">
+            {arrows.map(({ from, to }) => {
+              const a = nodes.get(from)!;
+              const b = nodes.get(to)!;
+              const x = (a.x + b.x) / 2;
+              const y = (a.y + b.y) / 2;
+              const rotation = a.x === b.x ? (a.y < b.y ? 90 : -90) : a.x < b.x ? 0 : 180;
+              return (
+                <path
+                  key={`${from}-${to}`}
+                  transform={`translate(${x} ${y}) rotate(${rotation})`}
+                  d="M -3 -3.7 L 1.4 0 L -3 3.7"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+          </g>
           {shelves.map(({ id, x, y, product, access }) => {
             const stop = (route?.stops.indexOf(id) ?? -1) + 1;
             const node = nodes.get(access)!;
@@ -160,7 +187,7 @@ export function WarehouseMap({
                   <path
                     d={`M ${node.x} ${node.y} V ${y + 26} H ${shelfEdge}`}
                     fill="none"
-                    stroke="#146d51"
+                    stroke="var(--map-route)"
                     strokeWidth="2"
                     strokeDasharray="3 3"
                   />
@@ -172,18 +199,18 @@ export function WarehouseMap({
                   width="112"
                   height="52"
                   rx="2"
-                  fill={stop ? '#d5eddf' : '#e4e9df'}
-                  stroke={stop ? '#7aac96' : '#b0beb3'}
+                  fill={stop ? '#e9effd' : '#f2f0eb'}
+                  stroke={stop ? '#94a8d4' : '#b7b3a9'}
                 />
                 <path
                   d={`M ${x} ${y + 9} h 112 m -112 34 h 112 M ${x + 36} ${y} v 9 m 40 -9 v 9 M ${x + 36} ${y + 43} v 9 m 40 -9 v 9`}
-                  stroke={stop ? '#a9cdbb' : '#c1ccc1'}
+                  stroke={stop ? '#b9c8e8' : '#d6d2c9'}
                 />
                 <text
                   x={x + 56}
                   y={y + 31}
                   textAnchor="middle"
-                  fill={stop ? '#17644f' : '#596b66'}
+                  fill={stop ? '#274584' : '#514f4a'}
                   className="rack-label"
                   fontSize="15"
                   fontWeight="700"
@@ -196,7 +223,7 @@ export function WarehouseMap({
                       cx={x + 102}
                       cy={y + 4}
                       r="11"
-                      fill="#137255"
+                      fill="var(--map-route)"
                       stroke="#fff"
                       strokeWidth="2"
                     />
@@ -219,7 +246,7 @@ export function WarehouseMap({
             cx={start.x}
             cy={start.y}
             r="9"
-            fill="#126b50"
+            fill="var(--map-route)"
             stroke="white"
             strokeWidth="3"
           />
@@ -227,7 +254,7 @@ export function WarehouseMap({
             x={start.x}
             y={429}
             textAnchor="middle"
-            fill="#43675c"
+            fill="#4e514e"
             fontSize="11"
             fontWeight="750"
           >
@@ -300,7 +327,7 @@ export function WarehouseMap({
                   cy={y}
                   r={closed ? 10 : 7}
                   fill={closed ? '#b63b35' : '#fff'}
-                  stroke={closed ? '#fff' : '#72988a'}
+                  stroke={closed ? '#fff' : '#858b99'}
                   strokeWidth="1.5"
                 />
                 {closed && (
