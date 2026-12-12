@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/catalog/demo {
+      allow read: if owns(uid);
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly(['products'])
+        && request.resource.data.products is map
+        && request.resource.data.products.size() == 12;
+    }
+    match /users/{uid}/routes/{routeId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['orderId', 'blocked', 'strategy', 'updatedAt'])
+        && request.resource.data.orderId in ['PK-1042', 'PK-1043', 'PK-1044']
+        && request.resource.data.blocked is list
+        && request.resource.data.blocked.size() <= 31
+        && request.resource.data.strategy in ['nearest', 'order']
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

@@ -1,0 +1,381 @@
+import { useState } from 'react';
+import { Ban, Crosshair, MapPin, Minus, Plus, RotateCcw } from 'lucide-react';
+import { aisles, columns, entrance, nodes, rows, shelves } from './warehouse';
+import type { Route } from './routing';
+
+const aisleLabel = (from: string, to: string) => {
+  const [column, row] = from.split(':').map(Number);
+  return from[0] === to[0]
+    ? `Vertical aisle ${column + 1}, row ${row + 1}`
+    : `Cross aisle ${row + 1}, section ${column + 1}`;
+};
+
+type Props = {
+  route: Route | null;
+  blocked: ReadonlySet<string>;
+  selected: string | null;
+  products: Record<string, string>;
+  onBlock: (id: string) => void;
+  onSelect: (id: string | null) => void;
+  onReset: () => void;
+};
+
+export function WarehouseMap({
+  route,
+  blocked,
+  selected,
+  products,
+  onBlock,
+  onSelect,
+  onReset,
+}: Props) {
+  const [editing, setEditing] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const path = route?.path
+    .map((id) => {
+      const { x, y } = nodes.get(id)!;
+      return `${x},${y}`;
+    })
+    .join(' ');
+  const visibleWidth = 612 / zoom;
+  const visibleHeight = 440 / zoom;
+  const focus = shelves.find((shelf) => shelf.id === selected);
+  const centerX = Math.min(
+    612 - visibleWidth / 2,
+    Math.max(visibleWidth / 2, focus ? focus.x + 56 : 306),
+  );
+  const centerY = Math.min(
+    440 - visibleHeight / 2,
+    Math.max(visibleHeight / 2, focus ? focus.y + 25 : 220),
+  );
+  const start = nodes.get(entrance)!;
+  return (
+    <section className="panel map-panel" aria-labelledby="map-heading">
+      <div className="panel-head map-head">
+        <h2 id="map-heading">Floor plan</h2>
+        <div className="map-actions">
+          {blocked.size > 0 && (
+            <span className="closure-count" role="status">
+              {blocked.size} closed
+            </span>
+          )}
+          <button
+            className={`button small ${editing ? 'active-danger' : 'secondary'}`}
+            type="button"
+            aria-pressed={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            <Ban size={16} />
+            <span>{editing ? 'Finish editing' : 'Block aisles'}</span>
+          </button>
+        </div>
+      </div>
+      {editing && (
+        <div className="map-notice" role="status">
+          Select an aisle on the map to open or close it.
+        </div>
+      )}
+      <div className="map-stage">
+        <svg
+          className="warehouse"
+          viewBox={`${centerX - visibleWidth / 2} ${centerY - visibleHeight / 2} ${visibleWidth} ${visibleHeight}`}
+          aria-label="Interactive warehouse floor plan"
+        >
+          <defs>
+            <pattern id="map-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+              <path d="M 12 0 H 0 V 12" fill="none" stroke="#cfddd5" strokeWidth=".65" />
+            </pattern>
+            <pattern
+              id="closure-stripes"
+              width="7"
+              height="7"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect width="7" height="7" fill="#f5dca4" />
+              <rect width="2.6" height="7" fill="#955029" />
+            </pattern>
+          </defs>
+          <rect width="612" height="440" fill="url(#map-grid)" />
+          <rect x="40" y="25" width="532" height="386" fill="#f2f6ef" stroke="#849b8e" />
+          <g className="map-index" aria-hidden="true">
+            {columns.slice(0, -1).map((x, index) => (
+              <text key={x} x={x + 78} y="16" textAnchor="middle">
+                {String(index + 1).padStart(2, '0')}
+              </text>
+            ))}
+            {rows.slice(0, -1).map((y, index) => (
+              <text key={y} x="24" y={y + 48} textAnchor="middle">
+                {'ABCD'[index]}
+              </text>
+            ))}
+          </g>
+          {aisles.map(({ id, from, to }) => {
+            const a = nodes.get(from)!;
+            const b = nodes.get(to)!;
+            return (
+              <line
+                key={id}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="#e2e9df"
+                strokeWidth="12"
+                strokeLinecap="round"
+              />
+            );
+          })}
+          {path && (
+            <polyline
+              points={path}
+              fill="none"
+              stroke="#146d51"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          {shelves.map(({ id, x, y, product, access }) => {
+            const stop = (route?.stops.indexOf(id) ?? -1) + 1;
+            const node = nodes.get(access)!;
+            const shelfEdge = node.x < x ? x : x + 112;
+            return (
+              <g
+                key={id}
+                className={`rack ${selected === id ? 'selected' : ''}`}
+                role="button"
+                tabIndex={editing ? -1 : 0}
+                aria-label={`Shelf ${id}, ${products[id] ?? product}${stop ? `, stop ${stop}` : ''}`}
+                aria-pressed={selected === id}
+                onClick={() => !editing && onSelect(selected === id ? null : id)}
+                onKeyDown={(event) => {
+                  if (!editing && ['Enter', ' '].includes(event.key)) {
+                    event.preventDefault();
+                    onSelect(selected === id ? null : id);
+                  }
+                }}
+              >
+                {stop > 0 && (
+                  <path
+                    d={`M ${node.x} ${node.y} V ${y + 26} H ${shelfEdge}`}
+                    fill="none"
+                    stroke="#146d51"
+                    strokeWidth="2"
+                    strokeDasharray="3 3"
+                  />
+                )}
+                <rect
+                  className="rack-body"
+                  x={x}
+                  y={y}
+                  width="112"
+                  height="52"
+                  rx="2"
+                  fill={stop ? '#d5eddf' : '#e4e9df'}
+                  stroke={stop ? '#7aac96' : '#b0beb3'}
+                />
+                <path
+                  d={`M ${x} ${y + 9} h 112 m -112 34 h 112 M ${x + 36} ${y} v 9 m 40 -9 v 9 M ${x + 36} ${y + 43} v 9 m 40 -9 v 9`}
+                  stroke={stop ? '#a9cdbb' : '#c1ccc1'}
+                />
+                <text
+                  x={x + 56}
+                  y={y + 31}
+                  textAnchor="middle"
+                  fill={stop ? '#17644f' : '#596b66'}
+                  className="rack-label"
+                  fontSize="15"
+                  fontWeight="700"
+                >
+                  {id}
+                </text>
+                {stop > 0 && (
+                  <>
+                    <circle
+                      cx={x + 102}
+                      cy={y + 4}
+                      r="11"
+                      fill="#137255"
+                      stroke="#fff"
+                      strokeWidth="2"
+                    />
+                    <text
+                      x={x + 102}
+                      y={y + 8}
+                      fill="white"
+                      fontSize="11"
+                      textAnchor="middle"
+                      fontWeight="750"
+                    >
+                      {stop}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+          <circle
+            cx={start.x}
+            cy={start.y}
+            r="9"
+            fill="#126b50"
+            stroke="white"
+            strokeWidth="3"
+          />
+          <text
+            x={start.x}
+            y={429}
+            textAnchor="middle"
+            fill="#43675c"
+            fontSize="11"
+            fontWeight="750"
+          >
+            ENTRANCE
+          </text>
+          <g aria-hidden="true" className="map-scale">
+            <path
+              d="M 467 424 v 5 h 80 v -5 M 507 429 v -5"
+              fill="none"
+              stroke="currentColor"
+            />
+            <text x="467" y="420">
+              0
+            </text>
+            <text x="500" y="420">
+              10
+            </text>
+            <text x="532" y="420">
+              20 m
+            </text>
+          </g>
+          {aisles.map(({ id, from, to }) => {
+            const a = nodes.get(from)!;
+            const b = nodes.get(to)!;
+            const closed = blocked.has(id);
+            if (!editing && !closed) return null;
+            const x = (a.x + b.x) / 2;
+            const y = (a.y + b.y) / 2;
+            return (
+              <g
+                key={id}
+                className="aisle-target"
+                role={editing ? 'button' : undefined}
+                tabIndex={editing ? 0 : undefined}
+                aria-label={editing ? aisleLabel(from, to) : undefined}
+                aria-pressed={editing ? closed : undefined}
+                onClick={() => editing && onBlock(id)}
+                onKeyDown={(event) => {
+                  if (editing && ['Enter', ' '].includes(event.key)) {
+                    event.preventDefault();
+                    onBlock(id);
+                  }
+                }}
+              >
+                <title>
+                  {aisleLabel(from, to)}
+                  {closed ? ' (closed)' : ''}
+                </title>
+                <rect
+                  x={x - 21}
+                  y={y - 21}
+                  width="42"
+                  height="42"
+                  rx="6"
+                  fill="transparent"
+                />
+                {closed && (
+                  <rect
+                    x={x - (a.x === b.x ? 10 : 20)}
+                    y={y - (a.x === b.x ? 20 : 10)}
+                    width={a.x === b.x ? 20 : 40}
+                    height={a.x === b.x ? 40 : 20}
+                    fill="url(#closure-stripes)"
+                    stroke="#955029"
+                  />
+                )}
+                <circle
+                  className="closure-marker"
+                  cx={x}
+                  cy={y}
+                  r={closed ? 10 : 7}
+                  fill={closed ? '#b63b35' : '#fff'}
+                  stroke={closed ? '#fff' : '#72988a'}
+                  strokeWidth="1.5"
+                />
+                {closed && (
+                  <path
+                    d={`M ${x - 3} ${y - 3} l 6 6 m -6 0 l 6 -6`}
+                    stroke="white"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <div className="map-footer">
+        <div className="map-distance" role="status">
+          <strong>{route ? `${route.distance} m` : 'No route'}</strong>
+          <span>{route ? 'Round trip' : 'Reopen an aisle'}</span>
+        </div>
+        <div className="legend">
+          <span>
+            <i className="legend-route" /> Pick route
+          </span>
+          <span>
+            <i className="legend-rack" /> Shelf
+          </span>
+          <span>
+            <i className="legend-closed" /> Blocked
+          </span>
+        </div>
+        <div className="map-tools" aria-label="Map controls">
+          {blocked.size > 0 && (
+            <button
+              className="icon-button reset"
+              aria-label="Clear blocked aisles"
+              title="Clear blocked aisles"
+              onClick={onReset}
+            >
+              <RotateCcw size={15} />
+            </button>
+          )}
+          <button
+            className="icon-button"
+            title="Zoom out"
+            aria-label="Zoom out"
+            disabled={zoom === 1}
+            onClick={() => setZoom((value) => value - 0.25)}
+          >
+            <Minus size={16} />
+          </button>
+          <button
+            className="icon-button"
+            title="Reset zoom"
+            aria-label="Reset zoom"
+            onClick={() => setZoom(1)}
+          >
+            <Crosshair size={16} />
+          </button>
+          <button
+            className="icon-button"
+            title="Zoom in"
+            aria-label="Zoom in"
+            disabled={zoom === 1.5}
+            onClick={() => setZoom((value) => value + 0.25)}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+      </div>
+      {focus && (
+        <div className="shelf-detail" role="status">
+          <MapPin size={15} /> <b>{focus.id}</b> {products[focus.id] ?? focus.product}
+        </div>
+      )}
+    </section>
+  );
+}
