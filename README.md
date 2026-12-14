@@ -14,6 +14,8 @@ PickRoute, depo görevlilerinin örnek siparişler için ürün toplama rotası 
 2. **Block aisles** seçeneğini aç. Girişten sağa giden alt koridor segmentini kapat. En yakın raf stratejisinin mesafesi 366 metreden 410 metreye çıkar.
 3. Girişe bağlanan diğer segmenti de kapat. Ulaşılamayan raf uyarısını gör. Ardından koridorları temizle.
 
+4. **Share route** ile bir bağlantı kopyala. Bağlantıyı başka bir tarayıcıda açtığında seçili sipariş, rota stratejisi ve kapalı koridorlar yüklenir. Örnek planları paylaşmak için hesap gerekmez.
+
 ### Algoritma
 
 Koridor kesişimleri grafın düğümleri, geçilebilir segmentler ise ağırlıklı kenarlarıdır. Her rafın bir erişim düğümü vardır. A*, iki erişim noktası arasında **Manhattan mesafesini** sezgisel tahmin olarak kullanır. Rota girişte başlar ve girişte biter. Mesafe haritanın örnek ölçeğinden hesaplanır.

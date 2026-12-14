@@ -189,6 +189,11 @@ p {
   color: var(--muted);
   line-height: 1.5;
 }
+.plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .planner-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(285px, 330px);
@@ -591,6 +596,24 @@ dialog::backdrop {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.share-route {
+  display: grid;
+  gap: 10px;
+}
+.share-route input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #bdb9b1;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+.share-feedback {
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
 .error-copy {
   color: #a83730;
 }
@@ -667,6 +690,9 @@ dialog::backdrop {
   .page-title p {
     font-size: 0.875rem;
   }
+  .share-button span {
+    display: none;
+  }
   .page-title .button {
     padding-inline: 9px;
   }
@@ -687,5 +713,11 @@ dialog::backdrop {
   }
   .map-actions {
     gap: 6px;
+  }
+}
+
+@media (max-width: 350px) {
+  .page-title:has(.plan-actions) {
+    flex-wrap: wrap;
   }
 }

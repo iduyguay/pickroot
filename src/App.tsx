@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Bookmark, ChevronDown, CircleHelp, LogIn, LogOut, Trash2, X } from 'lucide-react';
+import {
+  Bookmark,
+  ChevronDown,
+  CircleHelp,
+  Link2,
+  LogIn,
+  LogOut,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { planRoute, type Strategy } from './routing';
+import { createRouteLink, readRouteLink } from './routeLink';
 import { aisles, orders, shelves } from './warehouse';
 import { WarehouseMap } from './WarehouseMap';
 
@@ -18,7 +28,7 @@ const defaultProducts: Record<string, string> = Object.fromEntries(
 );
 const strategies = { nearest: 'Nearest first', order: 'Order sequence' };
 type SavedRoute = { id: string; orderId: string; blocked: string[]; strategy: Strategy };
-type DialogKind = 'account' | 'guide';
+type DialogKind = 'account' | 'guide' | 'share';
 
 function Modal({
   title,
@@ -131,10 +141,39 @@ function AccountForm({ firebase }: { firebase: FirebaseClient | null }) {
   );
 }
 
+function ShareRoute({ link }: { link: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [feedback, setFeedback] = useState('');
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setFeedback('Link copied.');
+    } catch {
+      input.current?.focus();
+      input.current?.select();
+      setFeedback('Copy the selected link to share this plan.');
+    }
+  }
+
+  return (
+    <div className="share-route">
+      <p className="modal-copy">Anyone with this link can open the same route plan.</p>
+      <label htmlFor="route-link">Route link</label>
+      <input id="route-link" ref={input} type="url" value={link} readOnly />
+      <button type="button" className="button primary" onClick={copyLink}>
+        Copy link
+      </button>
+      <p className="share-feedback" role="status">
+        {feedback}
+      </p>
+    </div>
+  );
+}
+
 export default function App() {
-  const [orderId, setOrderId] = useState(orders[0].id);
-  const [strategy, setStrategy] = useState<Strategy>('nearest');
-  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const [plan, setPlan] = useState(() => readRouteLink(window.location.search));
+  const { orderId, strategy, blocked } = plan;
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState<'planner' | 'saved'>('planner');
   const [dialog, setDialog] = useState<DialogKind | null>(null);
@@ -229,11 +268,11 @@ export default function App() {
   }
 
   function toggleBlocked(id: string) {
-    setBlocked((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+    setPlan((previous) => {
+      const blocked = new Set(previous.blocked);
+      if (blocked.has(id)) blocked.delete(id);
+      else blocked.add(id);
+      return { ...previous, blocked };
     });
   }
 
@@ -271,9 +310,11 @@ export default function App() {
   }
 
   function openRoute(item: SavedRoute) {
-    setOrderId(item.orderId);
-    setStrategy(item.strategy);
-    setBlocked(new Set(item.blocked));
+    setPlan({
+      orderId: item.orderId,
+      strategy: item.strategy,
+      blocked: new Set(item.blocked),
+    });
     setSelected(null);
     switchPage('planner');
   }
@@ -349,14 +390,25 @@ export default function App() {
               <div>
                 <h1>Route planner</h1>
               </div>
-              <button
-                className="button primary"
-                onClick={saveRoute}
-                disabled={!route || saving}
-              >
-                <Bookmark size={17} />
-                {saving ? 'Saving…' : 'Save route'}
-              </button>
+              <div className="plan-actions">
+                <button
+                  className="button secondary share-button"
+                  aria-label="Share route"
+                  title="Share route"
+                  onClick={() => setDialog('share')}
+                >
+                  <Link2 size={17} />
+                  <span>Share route</span>
+                </button>
+                <button
+                  className="button primary"
+                  onClick={saveRoute}
+                  disabled={!route || saving}
+                >
+                  <Bookmark size={17} />
+                  {saving ? 'Saving…' : 'Save route'}
+                </button>
+              </div>
             </div>
             {message && (
               <p className="feedback" role="status">
@@ -377,7 +429,7 @@ export default function App() {
                 products={products}
                 onBlock={toggleBlocked}
                 onSelect={setSelected}
-                onReset={() => setBlocked(new Set())}
+                onReset={() => setPlan((previous) => ({ ...previous, blocked: new Set() }))}
               />
               <section className="panel order-panel" aria-labelledby="order-heading">
                 <div className="warehouse-location">
@@ -404,7 +456,8 @@ export default function App() {
                       aria-label="Sample order"
                       value={orderId}
                       onChange={(event) => {
-                        setOrderId(event.target.value);
+                        const orderId = event.target.value;
+                        setPlan((previous) => ({ ...previous, orderId }));
                         setSelected(null);
                         setMessage('');
                       }}
@@ -428,7 +481,9 @@ export default function App() {
                         <button
                           key={key}
                           aria-pressed={strategy === key}
-                          onClick={() => setStrategy(key)}
+                          onClick={() =>
+                            setPlan((previous) => ({ ...previous, strategy: key }))
+                          }
                         >
                           {strategies[key]}
                           <strong>
@@ -537,6 +592,11 @@ export default function App() {
           </>
         )}
       </main>
+      {dialog === 'share' && (
+        <Modal title="Share route" onClose={() => setDialog(null)}>
+          <ShareRoute link={createRouteLink(window.location.href, plan)} />
+        </Modal>
+      )}
       {dialog === 'account' && (
         <Modal title="Your PickRoute account" onClose={() => setDialog(null)}>
           {firebaseUnavailable ? (
