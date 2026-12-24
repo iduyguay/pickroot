@@ -12,8 +12,7 @@ PickRoute, depo görevlilerinin örnek siparişler için ürün toplama rotası 
 
 1. `PK-1042` siparişini aç. `Nearest first` ve `Order sequence` sonuçlarını karşılaştır.
 2. **Block aisles** seçeneğini aç. Girişten sağa giden alt koridor segmentini kapat. En yakın raf stratejisinin mesafesi 366 metreden 410 metreye çıkar.
-3. Girişe bağlanan diğer segmenti de kapat. Ulaşılamayan raf uyarısını gör. Ardından koridorları temizle.
-
+3. Girişe bağlı ikinci koridoru da kapat. Uyarıda erişilemeyen rafları göreceksin. Önerilerden birini seçerek yalnızca o koridoru aç. Diğer koridor kapalı kalır.
 4. **Share route** ile bir bağlantı kopyala. Bağlantıyı başka bir tarayıcıda açtığında seçili sipariş, rota stratejisi ve kapalı koridorlar yüklenir. Örnek planları paylaşmak için hesap gerekmez.
 
 ### Algoritma

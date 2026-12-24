@@ -10,10 +10,10 @@ import {
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { planRoute, type Strategy } from './routing';
+import { diagnoseClosures, planRoute, type Strategy } from './routing';
 import { createRouteLink, readRouteLink } from './routeLink';
 import { aisles, orders, shelves } from './warehouse';
-import { WarehouseMap } from './WarehouseMap';
+import { aisleLabel, WarehouseMap } from './WarehouseMap';
 
 type FirebaseClient = typeof import('./firebase');
 const firebaseEnabled =
@@ -188,6 +188,7 @@ export default function App() {
   const nearest = planRoute(order.items, blocked, 'nearest');
   const sequence = planRoute(order.items, blocked, 'order');
   const route = strategy === 'nearest' ? nearest : sequence;
+  const closures = route ? null : diagnoseClosures(order.items, blocked);
   const difference = nearest && sequence ? sequence.distance - nearest.distance : null;
   const shownItems = route
     ? route.stops.map((id) => order.items.find((item) => item.shelfId === id)!)
@@ -415,11 +416,29 @@ export default function App() {
                 {message}
               </p>
             )}
-            {!route && (
-              <p className="feedback unavailable" role="status">
-                A required shelf is unreachable. Reopen an aisle or clear the closures to
-                restore a route.
-              </p>
+            {closures && (
+              <div className="feedback unavailable">
+                <p role="status">
+                  Unreachable shelves: {closures.unreachable.join(', ')}.{' '}
+                  {closures.options.length
+                    ? 'Reopen one of these aisles to restore the route.'
+                    : 'Reopen at least two aisles or clear all closures.'}
+                </p>
+                {closures.options.length > 0 && (
+                  <div className="reopen-options">
+                    {closures.options.map(({ id, from, to }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="button small secondary"
+                        onClick={() => toggleBlocked(id)}
+                      >
+                        Reopen {aisleLabel(from, to)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             <div className="planner-grid">
               <WarehouseMap

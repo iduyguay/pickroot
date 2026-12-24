@@ -39,6 +39,38 @@ export function shortestPath(start: string, end: string, blocked: ReadonlySet<st
   return null;
 }
 
+function reachableNodes(start: string, blocked: ReadonlySet<string>) {
+  const reached = new Set([start]);
+  for (const node of reached) {
+    for (const { id, from, to } of aisles) {
+      if (blocked.has(id)) continue;
+      if (from === node) reached.add(to);
+      if (to === node) reached.add(from);
+    }
+  }
+  return reached;
+}
+
+export function diagnoseClosures(items: OrderItem[], blocked: ReadonlySet<string>) {
+  const accessible = reachableNodes(entrance, blocked);
+  const required = new Set(items.map(({ shelfId }) => shelfId));
+  const isolated = shelves.filter(
+    ({ id, access }) => required.has(id) && !accessible.has(access),
+  );
+  const unreachable = isolated.map(({ id }) => id);
+  if (!isolated.length) return { unreachable, options: [] };
+
+  const region = reachableNodes(isolated[0].access, blocked);
+  const together = isolated.every(({ access }) => region.has(access));
+  const options = aisles.filter(
+    ({ id, from, to }) =>
+      together &&
+      blocked.has(id) &&
+      ((accessible.has(from) && region.has(to)) || (accessible.has(to) && region.has(from))),
+  );
+  return { unreachable, options };
+}
+
 export function planRoute(
   items: OrderItem[],
   blocked: ReadonlySet<string>,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planRoute, shortestPath } from './routing';
+import { diagnoseClosures, planRoute, shortestPath } from './routing';
 import { aisles, entrance, orders } from './warehouse';
 
 const directAisle = '0:4-1:4';
@@ -36,5 +36,38 @@ describe('warehouse routing', () => {
     const ordered = planRoute(orders[0].items, new Set(), 'order')!;
     expect(nearest.distance).toBeLessThan(ordered.distance);
     expect(nearest.stops).toHaveLength(orders[0].items.length);
+  });
+});
+
+describe('aisle reopening options', () => {
+  const sideAisle = '0:3-0:4';
+  const aroundD3 = ['2:4-3:4', '3:3-3:4'];
+
+  it('offers either entrance segment and leaves unrelated closures in place', () => {
+    const blocked = new Set([directAisle, sideAisle, '0:0-1:0']);
+    const { unreachable, options } = diagnoseClosures(orders[0].items, blocked);
+    expect(unreachable).toEqual(['A2', 'B3', 'C1', 'D3']);
+    expect(options.map(({ id }) => id).sort()).toEqual([sideAisle, directAisle]);
+    for (const { id } of options) {
+      const remaining = new Set(blocked);
+      remaining.delete(id);
+      for (const strategy of ['order', 'nearest'] as const) {
+        expect(planRoute(orders[0].items, remaining, strategy)).not.toBeNull();
+      }
+    }
+  });
+
+  it('only lists isolated shelves needed for this order', () => {
+    const blocked = new Set(aroundD3);
+    expect(diagnoseClosures(orders[0].items, blocked).unreachable).toEqual(['D3']);
+    expect(diagnoseClosures(orders[1].items, blocked)).toEqual({
+      unreachable: [],
+      options: [],
+    });
+  });
+
+  it('offers no single fix when required shelves occupy separate regions', () => {
+    const blocked = new Set([directAisle, sideAisle, ...aroundD3]);
+    expect(diagnoseClosures(orders[0].items, blocked).options).toEqual([]);
   });
 });

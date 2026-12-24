@@ -510,6 +510,12 @@ p {
   color: #723b22;
   border-color: #e6c8a6;
 }
+.reopen-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 .saved-panel {
   background: var(--paper);
   border: 1px solid var(--line);

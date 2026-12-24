@@ -3,7 +3,7 @@ import { Ban, Crosshair, MapPin, Minus, Plus, RotateCcw } from 'lucide-react';
 import { aisles, columns, entrance, nodes, rows, shelves } from './warehouse';
 import type { Route } from './routing';
 
-const aisleLabel = (from: string, to: string) => {
+export const aisleLabel = (from: string, to: string) => {
   const [column, row] = from.split(':').map(Number);
   return from[0] === to[0]
     ? `Vertical aisle ${column + 1}, row ${row + 1}`
