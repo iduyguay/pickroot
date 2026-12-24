@@ -51,6 +51,48 @@ function reachableNodes(start: string, blocked: ReadonlySet<string>) {
   return reached;
 }
 
+type Aisle = (typeof aisles)[number];
+
+function minimumReopenings(targets: string[], blocked: ReadonlySet<string>) {
+  const plans = new Map<number, Map<string, Aisle[]>>();
+  const full = (1 << targets.length) - 1;
+  for (let mask = 1; mask <= full; mask++) {
+    const best = new Map<string, Aisle[]>();
+    const pending = new Set<string>();
+
+    function offer(node: string, proposal: Aisle[]) {
+      if ((best.get(node)?.length ?? Infinity) <= proposal.length) return;
+      best.set(node, proposal);
+      pending.add(node);
+    }
+
+    if ((mask & (mask - 1)) === 0) {
+      offer(targets[Math.log2(mask)], []);
+    }
+
+    for (let left = (mask - 1) & mask; left; left = (left - 1) & mask) {
+      const right = mask ^ left;
+      if (left > right) continue;
+      for (const [node, first] of plans.get(left)!) {
+        const second = plans.get(right)!.get(node);
+        if (second) offer(node, [...new Set([...first, ...second])]);
+      }
+    }
+
+    for (const node of pending) {
+      pending.delete(node);
+      const current = best.get(node)!;
+      for (const aisle of aisles) {
+        if (aisle.from !== node && aisle.to !== node) continue;
+        const next = aisle.from === node ? aisle.to : aisle.from;
+        offer(next, blocked.has(aisle.id) ? [...current, aisle] : current);
+      }
+    }
+    plans.set(mask, best);
+  }
+  return plans.get(full)!.get(entrance)!;
+}
+
 export function diagnoseClosures(items: OrderItem[], blocked: ReadonlySet<string>) {
   const accessible = reachableNodes(entrance, blocked);
   const required = new Set(items.map(({ shelfId }) => shelfId));
@@ -58,7 +100,7 @@ export function diagnoseClosures(items: OrderItem[], blocked: ReadonlySet<string
     ({ id, access }) => required.has(id) && !accessible.has(access),
   );
   const unreachable = isolated.map(({ id }) => id);
-  if (!isolated.length) return { unreachable, options: [] };
+  if (!isolated.length) return { unreachable, options: [], suggestion: [] };
 
   const region = reachableNodes(isolated[0].access, blocked);
   const together = isolated.every(({ access }) => region.has(access));
@@ -68,7 +110,13 @@ export function diagnoseClosures(items: OrderItem[], blocked: ReadonlySet<string
       blocked.has(id) &&
       ((accessible.has(from) && region.has(to)) || (accessible.has(to) && region.has(from))),
   );
-  return { unreachable, options };
+  const suggestion = options.length
+    ? []
+    : minimumReopenings(
+        isolated.map(({ access }) => access),
+        blocked,
+      );
+  return { unreachable, options, suggestion };
 }
 
 export function planRoute(

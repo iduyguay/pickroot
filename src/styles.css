@@ -510,6 +510,11 @@ p {
   color: #723b22;
   border-color: #e6c8a6;
 }
+.reopen-plan ul {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
 .reopen-options {
   display: flex;
   flex-wrap: wrap;

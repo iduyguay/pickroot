@@ -277,6 +277,15 @@ export default function App() {
     });
   }
 
+  function reopenAisles(ids: string[]) {
+    setPlan((previous) => {
+      const blocked = new Set(previous.blocked);
+      for (const id of ids) blocked.delete(id);
+      return { ...previous, blocked };
+    });
+    setMessage(`Reopened ${ids.length} aisles for ${orderId}.`);
+  }
+
   async function saveRoute() {
     if (!user) {
       setDialog('account');
@@ -422,8 +431,24 @@ export default function App() {
                   Unreachable shelves: {closures.unreachable.join(', ')}.{' '}
                   {closures.options.length
                     ? 'Reopen one of these aisles to restore the route.'
-                    : 'Reopen at least two aisles or clear all closures.'}
+                    : `This route needs at least ${closures.suggestion.length} aisles reopened.`}
                 </p>
+                {closures.suggestion.length > 0 && (
+                  <div className="reopen-plan">
+                    <ul>
+                      {closures.suggestion.map(({ id, from, to }) => (
+                        <li key={id}>{aisleLabel(from, to)}</li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className="button small secondary"
+                      onClick={() => reopenAisles(closures.suggestion.map(({ id }) => id))}
+                    >
+                      Reopen {closures.suggestion.length} aisles
+                    </button>
+                  </div>
+                )}
                 {closures.options.length > 0 && (
                   <div className="reopen-options">
                     {closures.options.map(({ id, from, to }) => (

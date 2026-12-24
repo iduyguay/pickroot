@@ -63,11 +63,28 @@ describe('aisle reopening options', () => {
     expect(diagnoseClosures(orders[1].items, blocked)).toEqual({
       unreachable: [],
       options: [],
+      suggestion: [],
     });
   });
 
-  it('offers no single fix when required shelves occupy separate regions', () => {
-    const blocked = new Set([directAisle, sideAisle, ...aroundD3]);
-    expect(diagnoseClosures(orders[0].items, blocked).options).toEqual([]);
+  it('reconnects separate regions with two segments and keeps the rest closed', () => {
+    const blocked = new Set([directAisle, sideAisle, ...aroundD3, '0:0-1:0']);
+    const { options, suggestion } = diagnoseClosures(orders[0].items, blocked);
+    expect(options).toEqual([]);
+    expect(suggestion).toHaveLength(2);
+    for (const { id } of suggestion) expect(blocked.delete(id)).toBe(true);
+    expect(blocked.has('0:0-1:0')).toBe(true);
+    for (const strategy of ['order', 'nearest'] as const) {
+      expect(planRoute(orders[0].items, blocked, strategy)).not.toBeNull();
+    }
+  });
+
+  it('shares the path to two shelves when every segment is closed', () => {
+    const blocked = new Set(aisles.map(({ id }) => id));
+    const items = orders[0].items.filter(({ shelfId }) => ['B3', 'D3'].includes(shelfId));
+    const { suggestion } = diagnoseClosures(items, blocked);
+    expect(suggestion).toHaveLength(5);
+    for (const { id } of suggestion) blocked.delete(id);
+    expect(planRoute(items, blocked, 'nearest')?.distance).toBe(322);
   });
 });
