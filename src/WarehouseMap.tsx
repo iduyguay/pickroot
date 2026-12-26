@@ -12,6 +12,7 @@ export const aisleLabel = (from: string, to: string) => {
 
 type Props = {
   route: Route | null;
+  preview?: string[];
   blocked: ReadonlySet<string>;
   selected: string | null;
   products: Record<string, string>;
@@ -22,6 +23,7 @@ type Props = {
 
 export function WarehouseMap({
   route,
+  preview,
   blocked,
   selected,
   products,
@@ -78,6 +80,12 @@ export function WarehouseMap({
           </button>
         </div>
       </div>
+      {preview && (
+        <div className="preview-notice" role="status">
+          Preview · {route?.distance} m round trip. Green markers show which aisles would
+          reopen.
+        </div>
+      )}
       {editing && (
         <div className="map-notice" role="status">
           Select an aisle on the map to open or close it.
@@ -137,6 +145,7 @@ export function WarehouseMap({
               points={path}
               fill="none"
               stroke="var(--map-route)"
+              strokeDasharray={preview ? '9 6' : undefined}
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -280,6 +289,7 @@ export function WarehouseMap({
             const a = nodes.get(from)!;
             const b = nodes.get(to)!;
             const closed = blocked.has(id);
+            const proposed = preview?.includes(id);
             if (!editing && !closed) return null;
             const x = (a.x + b.x) / 2;
             const y = (a.y + b.y) / 2;
@@ -301,7 +311,7 @@ export function WarehouseMap({
               >
                 <title>
                   {aisleLabel(from, to)}
-                  {closed ? ' (closed)' : ''}
+                  {proposed ? ' (proposed reopening)' : closed ? ' (closed)' : ''}
                 </title>
                 <rect
                   x={x - 21}
@@ -311,7 +321,7 @@ export function WarehouseMap({
                   rx="6"
                   fill="transparent"
                 />
-                {closed && (
+                {closed && !proposed && (
                   <rect
                     x={x - (a.x === b.x ? 10 : 20)}
                     y={y - (a.x === b.x ? 20 : 10)}
@@ -326,13 +336,17 @@ export function WarehouseMap({
                   cx={x}
                   cy={y}
                   r={closed ? 10 : 7}
-                  fill={closed ? '#b63b35' : '#fff'}
+                  fill={proposed ? '#087451' : closed ? '#b63b35' : '#fff'}
                   stroke={closed ? '#fff' : '#858b99'}
                   strokeWidth="1.5"
                 />
                 {closed && (
                   <path
-                    d={`M ${x - 3} ${y - 3} l 6 6 m -6 0 l 6 -6`}
+                    d={
+                      proposed
+                        ? `M ${x - 4} ${y} l 3 3 l 5 -6`
+                        : `M ${x - 3} ${y - 3} l 6 6 m -6 0 l 6 -6`
+                    }
                     stroke="white"
                     strokeWidth="1.6"
                     strokeLinecap="round"
@@ -346,11 +360,11 @@ export function WarehouseMap({
       <div className="map-footer">
         <div className="map-distance" role="status">
           <strong>{route ? `${route.distance} m` : 'No route'}</strong>
-          <span>{route ? 'Round trip' : 'Reopen an aisle'}</span>
+          <span>{preview ? 'Preview' : route ? 'Round trip' : 'Reopen an aisle'}</span>
         </div>
         <div className="legend">
           <span>
-            <i className="legend-route" /> Pick route
+            <i className="legend-route" /> {preview ? 'Preview route' : 'Pick route'}
           </span>
           <span>
             <i className="legend-rack" /> Shelf

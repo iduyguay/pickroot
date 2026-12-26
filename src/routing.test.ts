@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diagnoseClosures, planRoute, shortestPath } from './routing';
+import { diagnoseClosures, planRoute, reopeningPlans, shortestPath } from './routing';
 import { aisles, entrance, orders } from './warehouse';
 
 const directAisle = '0:4-1:4';
@@ -86,5 +86,40 @@ describe('aisle reopening options', () => {
     expect(suggestion).toHaveLength(5);
     for (const { id } of suggestion) blocked.delete(id);
     expect(planRoute(items, blocked, 'nearest')?.distance).toBe(322);
+  });
+});
+
+describe('route previews', () => {
+  const items = orders[0].items;
+  const entranceClosures = ['0:3-0:4', directAisle];
+
+  it('compares each entrance option without changing the active closures', () => {
+    const blocked = new Set(entranceClosures);
+    const { choices } = reopeningPlans(items, blocked, 'nearest');
+    expect(choices).toHaveLength(2);
+    for (const { group, remaining, route } of choices) {
+      expect(group).toHaveLength(1);
+      expect(remaining).toEqual(new Set(entranceClosures.filter((id) => id !== group[0].id)));
+      expect(route).toEqual(planRoute(items, remaining, 'nearest'));
+    }
+    expect(blocked).toEqual(new Set(entranceClosures));
+    expect(planRoute(items, blocked, 'nearest')).toBeNull();
+  });
+
+  it('previews the full group in order sequence and preserves unrelated closures', () => {
+    const blocked = new Set([...entranceClosures, '2:4-3:4', '3:3-3:4', '0:0-1:0']);
+    const { choices } = reopeningPlans(items, blocked, 'order');
+    expect(choices).toHaveLength(1);
+    const { group, remaining, route } = choices[0];
+    expect(group).toHaveLength(2);
+    expect(remaining.size).toBe(3);
+    expect(remaining.has('0:0-1:0')).toBe(true);
+    expect(route.stops).toEqual(items.map(({ shelfId }) => shelfId));
+    expect(route).toEqual(planRoute(items, remaining, 'order'));
+    expect(blocked.size).toBe(5);
+  });
+
+  it('has no preview for an open route', () => {
+    expect(reopeningPlans(items, new Set(), 'nearest').choices).toEqual([]);
   });
 });

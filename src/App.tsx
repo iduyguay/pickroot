@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { diagnoseClosures, planRoute, type Strategy } from './routing';
+import { planRoute, reopeningPlans, type Strategy } from './routing';
 import { createRouteLink, readRouteLink } from './routeLink';
 import { aisles, orders, shelves } from './warehouse';
 import { aisleLabel, WarehouseMap } from './WarehouseMap';
@@ -174,6 +174,8 @@ function ShareRoute({ link }: { link: string }) {
 export default function App() {
   const [plan, setPlan] = useState(() => readRouteLink(window.location.search));
   const { orderId, strategy, blocked } = plan;
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [beforeReopening, setBeforeReopening] = useState<ReadonlySet<string> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState<'planner' | 'saved'>('planner');
   const [dialog, setDialog] = useState<DialogKind | null>(null);
@@ -184,11 +186,13 @@ export default function App() {
   const [products, setProducts] = useState(defaultProducts);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const reopenedCount = beforeReopening ? beforeReopening.size - blocked.size : 0;
   const order = orders.find((item) => item.id === orderId)!;
   const nearest = planRoute(order.items, blocked, 'nearest');
   const sequence = planRoute(order.items, blocked, 'order');
   const route = strategy === 'nearest' ? nearest : sequence;
-  const closures = route ? null : diagnoseClosures(order.items, blocked);
+  const closures = route ? null : reopeningPlans(order.items, blocked, strategy);
+  const preview = closures?.choices.find(({ group }) => group[0].id === previewId);
   const difference = nearest && sequence ? sequence.distance - nearest.distance : null;
   const shownItems = route
     ? route.stops.map((id) => order.items.find((item) => item.shelfId === id)!)
@@ -268,22 +272,23 @@ export default function App() {
     setMessage('');
   }
 
-  function toggleBlocked(id: string) {
-    setPlan((previous) => {
-      const blocked = new Set(previous.blocked);
-      if (blocked.has(id)) blocked.delete(id);
-      else blocked.add(id);
-      return { ...previous, blocked };
-    });
+  function changeClosures(next: ReadonlySet<string>) {
+    setPlan((previous) => ({ ...previous, blocked: next }));
+    setPreviewId(null);
+    setBeforeReopening(null);
+    setMessage('');
   }
 
-  function reopenAisles(ids: string[]) {
-    setPlan((previous) => {
-      const blocked = new Set(previous.blocked);
-      for (const id of ids) blocked.delete(id);
-      return { ...previous, blocked };
-    });
-    setMessage(`Reopened ${ids.length} aisles for ${orderId}.`);
+  function toggleBlocked(id: string) {
+    const next = new Set(blocked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    changeClosures(next);
+  }
+
+  function applyReopening(remaining: ReadonlySet<string>) {
+    changeClosures(remaining);
+    setBeforeReopening(blocked);
   }
 
   async function saveRoute() {
@@ -320,6 +325,8 @@ export default function App() {
   }
 
   function openRoute(item: SavedRoute) {
+    setPreviewId(null);
+    setBeforeReopening(null);
     setPlan({
       orderId: item.orderId,
       strategy: item.strategy,
@@ -425,55 +432,71 @@ export default function App() {
                 {message}
               </p>
             )}
+            {beforeReopening && (
+              <div className="feedback reopening-result">
+                <span role="status">
+                  Route restored. Reopened{' '}
+                  {reopenedCount === 1 ? 'one aisle' : `${reopenedCount} aisles`}.
+                </span>
+                <button
+                  className="button small secondary"
+                  type="button"
+                  onClick={() => changeClosures(beforeReopening)}
+                >
+                  Undo
+                </button>
+              </div>
+            )}
             {closures && (
               <div className="feedback unavailable">
                 <p role="status">
                   Unreachable shelves: {closures.unreachable.join(', ')}.{' '}
-                  {closures.options.length
-                    ? 'Reopen one of these aisles to restore the route.'
-                    : `This route needs at least ${closures.suggestion.length} aisles reopened.`}
+                  {closures.choices.length > 1
+                    ? 'Choose one aisle to reopen.'
+                    : 'Reopen the suggested path to restore the route.'}
                 </p>
-                {closures.suggestion.length > 0 && (
-                  <div className="reopen-plan">
-                    <ul>
-                      {closures.suggestion.map(({ id, from, to }) => (
-                        <li key={id}>{aisleLabel(from, to)}</li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      className="button small secondary"
-                      onClick={() => reopenAisles(closures.suggestion.map(({ id }) => id))}
-                    >
-                      Reopen {closures.suggestion.length} aisles
-                    </button>
-                  </div>
-                )}
-                {closures.options.length > 0 && (
-                  <div className="reopen-options">
-                    {closures.options.map(({ id, from, to }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className="button small secondary"
-                        onClick={() => toggleBlocked(id)}
-                      >
-                        Reopen {aisleLabel(from, to)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {closures.choices.map(({ group, remaining, route: proposed }) => {
+                  const id = group[0].id;
+                  const active = previewId === id;
+                  const label = group.map(({ from, to }) => aisleLabel(from, to)).join(' · ');
+                  return (
+                    <div className="reopen-choice" key={id}>
+                      <span>{label}</span>
+                      <strong>{proposed.distance} m</strong>
+                      <div className="reopen-actions">
+                        <button
+                          type="button"
+                          className="button small secondary"
+                          aria-pressed={active}
+                          aria-label={`Preview ${label}`}
+                          onClick={() => setPreviewId(active ? null : id)}
+                        >
+                          {active ? 'End preview' : 'Preview'}
+                        </button>
+                        <button
+                          type="button"
+                          className="button small secondary"
+                          aria-label={`Reopen ${label}`}
+                          onClick={() => applyReopening(remaining)}
+                        >
+                          {group.length === 1 ? 'Reopen' : `Reopen ${group.length} aisles`}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className="planner-grid">
               <WarehouseMap
-                route={route}
+                route={preview?.route ?? route}
+                preview={preview?.group.map(({ id }) => id)}
                 blocked={blocked}
                 selected={selected}
                 products={products}
                 onBlock={toggleBlocked}
                 onSelect={setSelected}
-                onReset={() => setPlan((previous) => ({ ...previous, blocked: new Set() }))}
+                onReset={() => changeClosures(new Set())}
               />
               <section className="panel order-panel" aria-labelledby="order-heading">
                 <div className="warehouse-location">
@@ -501,6 +524,8 @@ export default function App() {
                       value={orderId}
                       onChange={(event) => {
                         const orderId = event.target.value;
+                        setPreviewId(null);
+                        setBeforeReopening(null);
                         setPlan((previous) => ({ ...previous, orderId }));
                         setSelected(null);
                         setMessage('');

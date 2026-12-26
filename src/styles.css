@@ -510,16 +510,40 @@ p {
   color: #723b22;
   border-color: #e6c8a6;
 }
-.reopen-plan ul {
-  margin: 8px 0 12px;
-  padding-left: 20px;
-  line-height: 1.6;
+.preview-notice {
+  background: #e1f4eb;
+  color: #10563f;
+  padding: 8px 17px;
+  font-size: 0.875rem;
 }
-.reopen-options {
+.reopening-result,
+.reopen-choice,
+.reopen-actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+.reopening-result,
+.reopen-choice {
+  justify-content: space-between;
+}
+.reopen-choice {
+  padding-top: 10px;
   margin-top: 10px;
+  border-top: 1px solid #e6c8a6;
+}
+.reopen-choice span {
+  flex: 1 1 185px;
+}
+.reopen-choice strong {
+  font: 500 0.95rem var(--data);
+  white-space: nowrap;
+}
+.reopen-actions .button[aria-pressed='true'] {
+  color: #10563f;
+  background: #e1f4eb;
+  border-color: #72af98;
 }
 .saved-panel {
   background: var(--paper);

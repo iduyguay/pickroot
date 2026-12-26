@@ -149,3 +149,20 @@ export function planRoute(
   route.path.push(...back.path.slice(1));
   return route;
 }
+
+export function reopeningPlans(
+  items: OrderItem[],
+  blocked: ReadonlySet<string>,
+  strategy: Strategy,
+) {
+  const { unreachable, options, suggestion } = diagnoseClosures(items, blocked);
+  const groups = options.length ? options.map((aisle) => [aisle]) : [suggestion];
+  const choices = groups.flatMap((group) => {
+    if (!group.length) return [];
+    const remaining = new Set(blocked);
+    for (const { id } of group) remaining.delete(id);
+    const route = planRoute(items, remaining, strategy);
+    return route ? [{ group, remaining, route }] : [];
+  });
+  return { unreachable, choices };
+}
