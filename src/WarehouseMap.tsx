@@ -14,6 +14,7 @@ type Props = {
   route: Route | null;
   preview?: string[];
   blocked: ReadonlySet<string>;
+  picked: ReadonlySet<string>;
   selected: string | null;
   products: Record<string, string>;
   onBlock: (id: string) => void;
@@ -25,6 +26,7 @@ export function WarehouseMap({
   route,
   preview,
   blocked,
+  picked,
   selected,
   products,
   onBlock,
@@ -173,16 +175,17 @@ export function WarehouseMap({
             })}
           </g>
           {shelves.map(({ id, x, y, product, access }) => {
+            const collected = picked.has(id);
             const stop = (route?.stops.indexOf(id) ?? -1) + 1;
             const node = nodes.get(access)!;
             const shelfEdge = node.x < x ? x : x + 112;
             return (
               <g
                 key={id}
-                className={`rack ${selected === id ? 'selected' : ''}`}
+                className={`rack ${selected === id ? 'selected' : ''} ${collected ? 'collected' : ''}`}
                 role="button"
                 tabIndex={editing ? -1 : 0}
-                aria-label={`Shelf ${id}, ${products[id] ?? product}${stop ? `, stop ${stop}` : ''}`}
+                aria-label={`Shelf ${id}, ${products[id] ?? product}${stop ? `, stop ${stop}` : ''}${collected ? ', picked' : ''}`}
                 aria-pressed={selected === id}
                 onClick={() => !editing && onSelect(selected === id ? null : id)}
                 onKeyDown={(event) => {
@@ -226,27 +229,41 @@ export function WarehouseMap({
                 >
                   {id}
                 </text>
-                {stop > 0 && (
-                  <>
-                    <circle
-                      cx={x + 102}
-                      cy={y + 4}
-                      r="11"
-                      fill="var(--map-route)"
+                {collected ? (
+                  <g transform={`translate(${x + 102} ${y + 4})`} aria-hidden="true">
+                    <circle r="11" fill="#087451" stroke="#fff" strokeWidth="2" />
+                    <path
+                      d="M -5 0 L -1 4 L 5 -4"
+                      fill="none"
                       stroke="#fff"
-                      strokeWidth="2"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
-                    <text
-                      x={x + 102}
-                      y={y + 8}
-                      fill="white"
-                      fontSize="11"
-                      textAnchor="middle"
-                      fontWeight="750"
-                    >
-                      {stop}
-                    </text>
-                  </>
+                  </g>
+                ) : (
+                  stop > 0 && (
+                    <>
+                      <circle
+                        cx={x + 102}
+                        cy={y + 4}
+                        r="11"
+                        fill="var(--map-route)"
+                        stroke="#fff"
+                        strokeWidth="2"
+                      />
+                      <text
+                        x={x + 102}
+                        y={y + 8}
+                        fill="white"
+                        fontSize="11"
+                        textAnchor="middle"
+                        fontWeight="750"
+                      >
+                        {stop}
+                      </text>
+                    </>
+                  )
                 )}
               </g>
             );

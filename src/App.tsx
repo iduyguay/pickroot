@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { planRoute, reopeningPlans, type Strategy } from './routing';
+import { usePickingProgress } from './usePickingProgress';
 import { createRouteLink, readRouteLink } from './routeLink';
 import { aisles, orders, shelves } from './warehouse';
 import { aisleLabel, WarehouseMap } from './WarehouseMap';
@@ -197,7 +198,13 @@ export default function App() {
   const shownItems = route
     ? route.stops.map((id) => order.items.find((item) => item.shelfId === id)!)
     : order.items;
+  const { picked, togglePick, resetPicks } = usePickingProgress(order, user?.uid);
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const pickedUnits = order.items.reduce(
+    (sum, item) => sum + (picked.has(item.shelfId) ? item.quantity : 0),
+    0,
+  );
+  const nextStop = route?.stops.find((id) => !picked.has(id));
 
   useEffect(() => {
     if (!firebaseClient) return;
@@ -492,6 +499,7 @@ export default function App() {
                 route={preview?.route ?? route}
                 preview={preview?.group.map(({ id }) => id)}
                 blocked={blocked}
+                picked={picked}
                 selected={selected}
                 products={products}
                 onBlock={toggleBlocked}
@@ -571,12 +579,40 @@ export default function App() {
                       </p>
                     )}
                   </div>
+                  <div className="pick-progress">
+                    <div role="status">
+                      <strong>
+                        {pickedUnits} / {units} units picked
+                      </strong>
+                      {pickedUnits === units ? (
+                        <span>Order complete</span>
+                      ) : (
+                        nextStop && <span>Next: {nextStop}</span>
+                      )}
+                    </div>
+                    <progress aria-label="Units picked" max={units} value={pickedUnits} />
+                    <button
+                      className="text-button"
+                      disabled={!picked.size}
+                      onClick={resetPicks}
+                    >
+                      Reset picks
+                    </button>
+                  </div>
                   <ol
                     className="pick-list"
                     aria-label={route ? 'Picking sequence' : 'Order items'}
                   >
                     {shownItems.map(({ shelfId, quantity }, index) => (
-                      <li key={shelfId}>
+                      <li key={shelfId} className={picked.has(shelfId) ? 'collected' : ''}>
+                        <label className="pick-check">
+                          <input
+                            type="checkbox"
+                            aria-label={`Picked ${quantity} × ${products[shelfId]} at ${shelfId}`}
+                            checked={picked.has(shelfId)}
+                            onChange={() => togglePick(shelfId)}
+                          />
+                        </label>
                         <button
                           className={selected === shelfId ? 'picked-row' : ''}
                           aria-pressed={selected === shelfId}

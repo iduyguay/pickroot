@@ -14,7 +14,8 @@ PickRoute, depo görevlilerinin örnek siparişler için ürün toplama rotası 
 2. **Block aisles** seçeneğini aç. Girişten sağa giden alt koridor segmentini kapat. En yakın raf stratejisinin mesafesi 366 metreden 410 metreye çıkar.
 3. Girişe bağlı ikinci koridoru da kapat. Uyarıda erişilemeyen rafları göreceksin. Her önerinin yanındaki mesafe, o koridoru açtığında yürüyeceğin toplam yolu gösterir. **Preview** ile rotayı haritada incele. Yeşil işaretler açılacak koridorları gösterir.
 4. Birden fazla koridor açmak gerekiyorsa uygulama, tüm raflara ulaşmak için gereken en az sayıda koridoru listeler. **Reopen** ile öneriyi uygula. **Undo** ile önceki koridor düzenine dönebilirsin.
-5. **Share route** ile bir bağlantı kopyala. Bağlantıyı başka bir tarayıcıda açtığında seçili sipariş, rota stratejisi ve kapalı koridorlar yüklenir. Önizleme sırasında paylaşılan bağlantı, koridorların o anki durumunu korur. Örnek planları paylaşmak için hesap gerekmez.
+5. Raftaki tüm ürünleri alınca satırdaki kutuyu işaretle. Haritadaki raf yeşile döner. Listede toplanan ürün adedini ve sıradaki rafı görebilirsin. Aynı sekmede sayfayı yenilersen işaretlerin korunur. **Reset picks** yalnızca seçili siparişin işaretlerini temizler.
+6. **Share route** ile bir bağlantı kopyala. Bağlantıyı başka bir tarayıcıda açtığında seçili sipariş, rota stratejisi ve kapalı koridorlar yüklenir. Önizleme sırasında paylaşılan bağlantı, koridorların o anki durumunu korur. Örnek planları paylaşmak için hesap gerekmez.
 
 ### Algoritma
 
