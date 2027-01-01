@@ -8,9 +8,12 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/ibm-plex-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/newsreader':
+        specifier: ^6.0.3
+        version: 6.0.3
+      '@fontsource-variable/source-sans-3':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@fontsource/ibm-plex-mono':
         specifier: ^5.3.2
         version: 5.3.2
@@ -518,8 +521,11 @@ packages:
   '@firebase/webchannel-wrapper@1.0.7':
     resolution: {integrity: sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ==}
 
-  '@fontsource-variable/ibm-plex-sans@5.3.1':
-    resolution: {integrity: sha512-q1+RXYULMId4Bi579nef8g5v1frmpfniMguOQrVzENha/xDrXlwP2WNl6hkZuNm0lLfHKHIaxVpZX85TKnaoyw==}
+  '@fontsource-variable/newsreader@6.0.3':
+    resolution: {integrity: sha512-Fnlorab32O2xWW3mfOSOHkgKdWSNQiXZmtFu6gSnStET/n8AdLNe0VV7SJOj84xpqExI7WJj33VZlrgkv3IO9A==}
+
+  '@fontsource-variable/source-sans-3@6.0.2':
+    resolution: {integrity: sha512-iDXBu4BtdOomzBoLqimF4Ihf5QSzYmwzLnMpaWSjwecH1WQbNrBhx8C9WsKsYo0Sbv5OMqqcIimmnebTbtf7Cw==}
 
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
@@ -1712,7 +1718,9 @@ snapshots:
 
   '@firebase/webchannel-wrapper@1.0.7': {}
 
-  '@fontsource-variable/ibm-plex-sans@5.3.1': {}
+  '@fontsource-variable/newsreader@6.0.3': {}
+
+  '@fontsource-variable/source-sans-3@6.0.2': {}
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 

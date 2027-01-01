@@ -1,4 +1,5 @@
-import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/source-sans-3';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

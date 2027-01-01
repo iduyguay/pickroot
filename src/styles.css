@@ -1,5 +1,5 @@
 :root {
-  font-family: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
+  font-family: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
   color: #252525;
   background: #f6f5f2;
   color-scheme: light;
@@ -83,10 +83,10 @@ p {
   gap: 9px;
   font-size: 1.14rem;
   text-decoration: none;
-  letter-spacing: -0.026em;
+  letter-spacing: -0.018em;
 }
 .brand strong {
-  font-weight: 700;
+  font-weight: 620;
 }
 .topbar nav {
   display: flex;
@@ -100,7 +100,8 @@ p {
   padding: 2px 2px 0;
   color: var(--muted);
   white-space: nowrap;
-  font-size: 0.9rem;
+  font-size: 0.96rem;
+  font-weight: 450;
 }
 .topbar nav button:hover,
 .topbar nav button[aria-current='page'] {
@@ -108,7 +109,7 @@ p {
 }
 .topbar nav button[aria-current='page'] {
   border-bottom-color: var(--accent);
-  font-weight: 660;
+  font-weight: 580;
 }
 .header-actions {
   display: flex;
@@ -179,10 +180,11 @@ p {
   margin-bottom: 24px;
 }
 .page-title h1 {
-  font-size: clamp(2rem, 4vw, 3.05rem);
-  letter-spacing: -0.039em;
-  line-height: 1.05;
-  font-weight: 640;
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  font-weight: 480;
 }
 .page-title p {
   margin-top: 8px;
@@ -797,7 +799,7 @@ dialog::backdrop {
     margin-bottom: 18px;
   }
   .page-title h1 {
-    font-size: 1.85rem;
+    font-size: clamp(1.65rem, 7.6vw, 2rem);
   }
   .page-title p {
     font-size: 0.875rem;
@@ -828,7 +830,7 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 359px) {
   .page-title:has(.plan-actions) {
     flex-wrap: wrap;
   }
