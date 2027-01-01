@@ -445,6 +445,7 @@ p {
   padding: 0;
 }
 .pick-check {
+  align-self: stretch;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -468,14 +469,15 @@ p {
 }
 .pick-list li {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.pick-list button {
+.pick-list .pick-shelf {
   width: 100%;
   min-height: 52px;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 9px;
   padding: 5px 5px;
@@ -484,9 +486,30 @@ p {
   background: transparent;
   text-align: left;
 }
-.pick-list button:hover,
+.pick-list .pick-shelf:hover,
 .pick-list .picked-row {
   background: #eceff7;
+}
+.pick-counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pick-counter button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--accent);
+}
+.pick-counter button:hover:enabled {
+  background: #eceff7;
+}
+.pick-list li > .quantity {
+  padding-right: 5px;
 }
 .stop-count {
   color: var(--accent);

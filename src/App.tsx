@@ -6,6 +6,8 @@ import {
   Link2,
   LogIn,
   LogOut,
+  Minus,
+  Plus,
   Trash2,
   X,
 } from 'lucide-react';
@@ -198,10 +200,10 @@ export default function App() {
   const shownItems = route
     ? route.stops.map((id) => order.items.find((item) => item.shelfId === id)!)
     : order.items;
-  const { picked, togglePick, resetPicks } = usePickingProgress(order, user?.uid);
+  const { counts, picked, setCount, resetPicks } = usePickingProgress(order, user?.uid);
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const pickedUnits = order.items.reduce(
-    (sum, item) => sum + (picked.has(item.shelfId) ? item.quantity : 0),
+    (sum, item) => sum + (counts.get(item.shelfId) ?? 0),
     0,
   );
   const nextStop = route?.stops.find((id) => !picked.has(id));
@@ -593,7 +595,7 @@ export default function App() {
                     <progress aria-label="Units picked" max={units} value={pickedUnits} />
                     <button
                       className="text-button"
-                      disabled={!picked.size}
+                      disabled={!counts.size}
                       onClick={resetPicks}
                     >
                       Reset picks
@@ -603,32 +605,72 @@ export default function App() {
                     className="pick-list"
                     aria-label={route ? 'Picking sequence' : 'Order items'}
                   >
-                    {shownItems.map(({ shelfId, quantity }, index) => (
-                      <li key={shelfId} className={picked.has(shelfId) ? 'collected' : ''}>
-                        <label className="pick-check">
-                          <input
-                            type="checkbox"
-                            aria-label={`Picked ${quantity} × ${products[shelfId]} at ${shelfId}`}
-                            checked={picked.has(shelfId)}
-                            onChange={() => togglePick(shelfId)}
-                          />
-                        </label>
-                        <button
-                          className={selected === shelfId ? 'picked-row' : ''}
-                          aria-pressed={selected === shelfId}
-                          onClick={() => setSelected(selected === shelfId ? null : shelfId)}
-                        >
-                          <span className="stop-count">{index + 1}</span>
-                          <span className="pick-name">
-                            <strong>{products[shelfId]}</strong>
-                            <small>{shelfId}</small>
-                          </span>
-                          <span className="quantity" aria-label={`${quantity} units`}>
-                            ×{quantity}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                    {shownItems.map(({ shelfId, quantity }, index) => {
+                      const count = counts.get(shelfId) ?? 0;
+                      const partial = count > 0 && count < quantity;
+                      return (
+                        <li key={shelfId} className={picked.has(shelfId) ? 'collected' : ''}>
+                          <label className="pick-check">
+                            <input
+                              type="checkbox"
+                              aria-label={`Picked ${quantity} × ${products[shelfId]} at ${shelfId}`}
+                              checked={picked.has(shelfId)}
+                              ref={(input) => {
+                                if (input) input.indeterminate = partial;
+                              }}
+                              onChange={(event) =>
+                                setCount(shelfId, event.target.checked ? quantity : 0)
+                              }
+                            />
+                          </label>
+                          <button
+                            className={
+                              selected === shelfId ? 'pick-shelf picked-row' : 'pick-shelf'
+                            }
+                            aria-pressed={selected === shelfId}
+                            onClick={() => setSelected(selected === shelfId ? null : shelfId)}
+                          >
+                            <span className="stop-count">{index + 1}</span>
+                            <span className="pick-name">
+                              <strong>{products[shelfId]}</strong>
+                              <small>{shelfId}</small>
+                            </span>
+                          </button>
+                          {quantity > 1 ? (
+                            <div
+                              className="pick-counter"
+                              role="group"
+                              aria-label={`Units at ${shelfId}`}
+                            >
+                              <button
+                                aria-label={`Remove one unit at ${shelfId}`}
+                                disabled={count === 0}
+                                onClick={() => setCount(shelfId, count - 1)}
+                              >
+                                <Minus size={15} />
+                              </button>
+                              <span
+                                className="quantity"
+                                aria-label={`${count} of ${quantity} picked`}
+                              >
+                                {count}/{quantity}
+                              </span>
+                              <button
+                                aria-label={`Add one unit at ${shelfId}`}
+                                disabled={count === quantity}
+                                onClick={() => setCount(shelfId, count + 1)}
+                              >
+                                <Plus size={15} />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="quantity" aria-label="1 unit">
+                              ×1
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </div>
               </section>
